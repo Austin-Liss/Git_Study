@@ -1,6 +1,7 @@
 import requests
 from functools import lru_cache
 import pandas as pd
+from pathlib import Path
 r = requests.get("https://pokeapi.co/api/v2/pokemon/pikachu")
 import time
 
@@ -131,5 +132,28 @@ def build_table_for_five(pokes,pause=0.5) :
         rows.append(make_rows(data))
         if index < len(pokes) : time.sleep(pause)
     return pd.DataFrame(rows).sort_values('id',ascending=True).reset_index(drop=True)
-test = build_table_for_five(['squirtle','gastly','abra','metapod','amoonguss'])
-print(test)
+# test = build_table_for_five(['squirtle','gastly','abra','metapod','amoonguss'])
+# print(test)
+
+# E. Not everything is JSON
+    # E1 — Download an image
+    # Do this: Get a Pokémon's sprite image and save it to disk as a .png you can actually open.
+    # How: Find the sprite URL inside the Pokémon response — explore data['sprites'] 
+    # and look for a front-facing default. Request that URL.
+    # Now the important part: the response body is binary, not text.\
+def download_sprite(url, path):
+    """Save a binary URL to disk. Returns the Path written."""
+    r = requests.get(url, timeout=10)
+    r.raise_for_status()
+
+    ctype = r.headers.get('Content-Type', '')
+    if not ctype.startswith('image/'):
+        raise ValueError(f"expected an image, got {ctype!r}")
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(r.content)          # bytes, not text
+    return path
+d = get_data('greninja')
+url  = d['sprites']['front_shiny']
+download_sprite(url, f"sprites/{d['name']}.png")
