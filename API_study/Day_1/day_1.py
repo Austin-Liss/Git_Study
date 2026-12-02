@@ -42,4 +42,7 @@ def get_moveset(name) :
             'first_five': moves[:5],
             'hidden_abilities':hidden}
 sample = get_moveset('bulbasaur')
-print(sample)
+print(sample['name'])
+print(sample['move_count'])
+print(sample['first_five'])
+print(sample['hidden_abilities'])
