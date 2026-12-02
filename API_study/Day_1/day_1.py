@@ -1,6 +1,9 @@
 import requests
 from functools import lru_cache
+import pandas as pd
 r = requests.get("https://pokeapi.co/api/v2/pokemon/pikachu")
+import time
+
 def get_data(pokemon) :
     r = requests.get(f"https://pokeapi.co/api/v2/pokemon/{pokemon}")
     r.raise_for_status()
@@ -75,7 +78,6 @@ sample = get_moveset('bulbasaur')
 # print(f"{name} : {short}")
 # Claude version
 
-
 # def get_ability_detail(name, index=1, lang='en'):
 #     """Detail for one of a Pokémon's abilities. `index` is 1-based.
 
@@ -95,7 +97,39 @@ sample = get_moveset('bulbasaur')
 #     if entry is None:
 #         return ability['name'], None, None
 #     return ability['name'], entry['short_effect'], entry['effect']
-
-
 # name, short, full = get_ability_detail('Blastoise', 4)
 # print(f"{name}: {short}")
+
+# B2 — Build a comparison table with a loop
+# Do this: For five Pokémon of your choice, build a DataFrame with columns: name, height, weight, first type, and total base stats.
+# How: Loop over a list of names.
+    # Inside the loop: make the request, check status_code, build a dict for that Pokémon, append it to a list. 
+    # After the loop, pd.DataFrame(rows).
+    # A list of dicts is the standard shape to hand to pd.DataFrame — one dict per row, keys become columns.
+    # Add time.sleep(0.5) inside the loop. Five rapid requests won't break anything, but build the habit now.
+    # You're done when: You have a 5-row DataFrame and you can sort it by total stats.
+
+def types_of(data):    return [t['type']['name'] for t in data['types']]
+def stats_of(data):    return {s['stat']['name']: s['base_stat'] for s in data['stats']}
+def total_stats(data): return sum(stats_of(data).values())
+def make_rows(data) :
+    typs = types_of(data)
+    return {
+        'id':          data['id'],
+        'name':        data['name'],
+        'height_m':    data['height'] / 10,
+        'weight_kg':   data['weight'] / 10,
+        'type_1':      typs[0],
+        'type_2':      typs[1] if len(typs) > 1 else None,
+        'total_stats': total_stats(data),
+    }
+
+def build_table_for_five(pokes,pause=0.5) :
+    rows = []
+    for index,name in enumerate(pokes) :
+        data = get_data(name.strip().lower())
+        rows.append(make_rows(data))
+        if index < len(pokes) : time.sleep(pause)
+    return pd.DataFrame(rows).sort_values('id',ascending=True).reset_index(drop=True)
+test = build_table_for_five(['squirtle','gastly','abra','metapod','amoonguss'])
+print(test)
